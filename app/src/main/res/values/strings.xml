@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aura Experience</string>
+    <string name="gallery_label">Aura Foto</string>
+    <string name="settings_label">Aura Setelan</string>
+    <string name="overlay_label">Aura Dynamic Island dan Control Center</string>
+    <string name="accessibility_description">Dipakai hanya untuk menampilkan Dynamic Island dan Control Center di atas aplikasi lain, membuka lock screen Aura saat layar mati, serta tombol kunci layar dan screenshot. Layanan ini tidak membaca isi layar atau ketikan.</string>
+</resources>
