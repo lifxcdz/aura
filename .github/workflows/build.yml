@@ -1,0 +1,62 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Ekstrak zip proyek (jika diunggah sebagai zip)
+        run: |
+          if [ ! -f settings.gradle.kts ]; then
+            zip=$(ls -t *.zip 2>/dev/null | head -n 1)
+            if [ -z "$zip" ]; then
+              echo "Tidak ada settings.gradle.kts maupun file zip di repo." >&2
+              exit 1
+            fi
+            unzip -o "$zip" -x '.github/*'
+          fi
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build APK debug
+        run: |
+          set -o pipefail
+          bash ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Ringkasan error
+        if: failure()
+        run: |
+          {
+            echo '### Error build (salin dan kirim bagian ini)'
+            echo '```'
+            grep -E "^e:|error:|What went wrong" -A 3 build.log | head -n 120
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build APK release (hanya jika ada kunci)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Kunci release tidak diatur, dilewati."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          KEYSTORE_FILE="$RUNNER_TEMP/release.jks" bash ./gradlew assembleRelease --no-daemon
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: aura-apk
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
